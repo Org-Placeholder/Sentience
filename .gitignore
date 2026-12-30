@@ -3,3 +3,4 @@
 export_presets.cfg
 .mono/
 *.exe
+build-web/

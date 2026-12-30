@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentience</title>
+<meta name="description" content="Sentience, a sci-fi 2D platformer. Run, double jump and shoot past blades, lasers and turrets, in your browser.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="icon.png">
+<!-- web/build.mjs copies this page and fills in CONFIG. It loads nothing from other sites. -->
+<style>
+@font-face { font-family: Montserrat; src: url(Montserrat-Bold.ttf); font-weight: 700; font-display: swap; }
+:root { color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+body { color: #e8e6ee; font: 16px/1.5 system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+#canvas { display: block; outline: none; }
+#loader { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 1.2rem; box-sizing: border-box; padding: 1.5rem; overflow-y: auto; text-align: center; background: radial-gradient(ellipse at 50% 35%, #17101f 0%, #050308 60%, #000 100%); }
+h1 { margin: 0; padding-left: .22em; font: 700 clamp(2rem, 8vmin, 4.6rem)/1.1 Montserrat, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #fff; }
+#lines { width: min(30rem, 80vw); height: auto; margin-top: -.7rem; }
+#work { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; min-height: 5rem; }
+#bar { width: min(24rem, 75vw); height: 4px; background: #ffffff24; overflow: hidden; }
+#fill { width: 100%; height: 100%; background: #e2592b; transform: scaleX(0); transform-origin: left; transition: transform .15s linear; }
+#status { margin: 0; color: #b9b3c6; font-size: .95rem; font-variant-numeric: tabular-nums; }
+button { font: 700 1.1rem Montserrat, sans-serif; letter-spacing: .1em; color: #fff; background: #3a3742; border: 1px solid #77718a; border-radius: 3px; padding: .8rem 3rem; cursor: pointer; }
+button:hover { background: #4a4655; }
+button:focus-visible { outline: 2px solid #e2592b; outline-offset: 3px; }
+#notice { max-width: 34rem; margin: 0; white-space: pre-line; }
+#keys { display: grid; grid-template-columns: auto auto; gap: .35rem 1.1rem; margin: 0; text-align: left; font-size: .95rem; color: #cfcad9; }
+#keys dt { text-align: right; }
+#keys dd { margin: 0; }
+kbd { display: inline-block; min-width: 1.1em; padding: 0 .4em; border: 1px solid #6b6578; border-radius: 3px; font: inherit; font-size: .85rem; text-align: center; color: #fff; }
+#credits { max-width: 42rem; margin: 0; font-size: .85rem; color: #9b95a8; }
+a { color: #f0936f; }
+#fullscreen { position: fixed; z-index: 1; top: 8px; right: 8px; width: 36px; height: 36px; padding: 8px; border: 0; background: #0006; opacity: .55; }
+#fullscreen:hover, #fullscreen:focus-visible { opacity: 1; }
+#fullscreen svg { display: block; width: 100%; height: 100%; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="Sentience, the game"></canvas>
+<button id="fullscreen" type="button" title="Full screen" aria-label="Full screen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<main id="loader">
+	<h1>Sentience</h1>
+	<svg id="lines" viewBox="0 0 480 34" fill="none" stroke="#e2592b" stroke-width="2" aria-hidden="true"><path d="M12 4h78l24 22h74M58 16h28l8 8h20M150 14h36l10 10M468 4h-78l-24 22h-74M422 16h-28l-8 8h-20M330 14h-36l-10 10"/></svg>
+	<div id="work">
+		<div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+		<p id="status">Loading</p>
+		<p id="notice" role="alert" hidden></p>
+		<button id="start" type="button" hidden>Start</button>
+	</div>
+	<dl id="keys">
+		<dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>move</dd>
+		<dt><kbd>&uarr;</kbd></dt><dd>jump, again in the air to jump twice, hold to jump higher</dd>
+		<dt>Hold right mouse button</dt><dd>aim</dd>
+		<dt>Left mouse button</dt><dd>shoot while aiming</dd>
+		<dt><kbd>Esc</kbd></dt><dd>pause</dd>
+	</dl>
+	<p id="credits">By Angad Kambli, Chirag Wadhwa, Ayush Gupta, Devanshu Chaudhari, Shubham Bansode and Varun Gupta. <a href="licences.txt" target="_blank" rel="noopener">Credits and licences</a></p>
+</main>
+<noscript>Sentience needs JavaScript.</noscript>
+<script>
+(function () {
+'use strict';
+const CONFIG = /*CONFIG*/null;
+const byId = id => document.getElementById(id);
+const canvas = byId('canvas'), loader = byId('loader'), bar = byId('bar'), fill = byId('fill'), status = byId('status');
+const notice = byId('notice'), start = byId('start'), fullscreen = byId('fullscreen');
+const base = `${CONFIG.folder}/index`;
+
+// Shows a message in place of the progress bar, with a button if there is something to try.
+function say(message, action, run) {
+	bar.hidden = status.hidden = true;
+	notice.hidden = false; notice.textContent = message;
+	start.hidden = !action;
+	if (action) { start.textContent = action; start.onclick = run; }
+}
+function fail(error) {
+	console.error(error);
+	loader.hidden = false; fullscreen.hidden = true;
+	say(`Sentience could not start.\n${error && error.message || error}`, 'Try again', () => location.reload());
+}
+
+// --- What the game needs ---
+function missing() {
+	if (typeof WebAssembly !== 'object' || typeof DecompressionStream !== 'function') return 'This browser is too old for the game. Please use a current version of Chrome, Edge, Firefox or Safari.';
+	let gl = null;
+	try { gl = document.createElement('canvas').getContext('webgl2'); } catch { /* none */ }
+	if (!gl) return 'The game draws with WebGL 2, which this browser does not offer. Try another browser, or turn on hardware acceleration in this one\'s settings.';
+	const large = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192;
+	const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+	return large ? null : 'This device\'s graphics chip cannot hold the game\'s pictures.';
+}
+
+// --- Loading ---
+// The engine and the game are stored compressed. The page unpacks them and hands them to the engine when it asks.
+const unpacked = new Map();
+const plainFetch = window.fetch.bind(window);
+window.fetch = function (request, options) {
+	const url = new URL(typeof request === 'string' ? request : request.url, location.href);
+	const name = url.pathname.split('/').pop();
+	if (!unpacked.has(name)) return plainFetch(request, options);
+	const data = unpacked.get(name); unpacked.delete(name);
+	return Promise.resolve(new Response(data, { headers: { 'Content-Type': 'application/wasm' } }));
+};
+
+const names = Object.keys(CONFIG.files), sizes = CONFIG.files;
+const total = names.reduce((sum, name) => sum + sizes[name], 0), loaded = {};
+let shown = -1;
+function progress() {
+	const percent = Math.min(100, Math.floor(100 * names.reduce((sum, name) => sum + (loaded[name] || 0), 0) / total));
+	if (percent === shown) return;
+	shown = percent;
+	fill.style.transform = `scaleX(${percent / 100})`; bar.setAttribute('aria-valuenow', percent);
+	status.textContent = percent < 100 ? `Loading ${percent} % of ${Math.round(total / 1e6)} MB` : 'Getting ready';
+}
+
+async function load(name) {
+	const problem = reason => new Error(`A part of the game (${name}) could not be loaded: ${reason}.\nCheck your connection and try again.`);
+	let packed;
+	for (let attempt = 1; ; attempt++) {
+		try {
+			const response = await plainFetch(`${CONFIG.folder}/${name}.gz`);
+			if (!response.ok) throw problem(`the server answered ${response.status}`);
+			const chunks = [], reader = response.body.getReader();
+			loaded[name] = 0;
+			for (;;) {
+				const { done, value } = await reader.read();
+				if (done) break;
+				chunks.push(value); loaded[name] += value.length; progress();
+			}
+			packed = new Blob(chunks);
+			break;
+		} catch (error) {
+			if (attempt === 3) throw /could not be loaded/.test(error.message) ? error : problem('the connection broke off');
+			await new Promise(done => setTimeout(done, 1000 * attempt));
+		}
+	}
+	// A server may already have unpacked it on the way.
+	const [a, b] = new Uint8Array(await packed.slice(0, 2).arrayBuffer());
+	if (a !== 0x1f || b !== 0x8b) return packed.arrayBuffer();
+	try { return await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
+	catch { throw problem('it arrived damaged'); }
+}
+
+function runScript(data) {
+	return new Promise((done, failed) => {
+		const script = document.createElement('script');
+		script.src = URL.createObjectURL(new Blob([data], { type: 'text/javascript' }));
+		script.onload = () => { URL.revokeObjectURL(script.src); done(); };
+		script.onerror = () => failed(new Error('The engine\'s script did not run.'));
+		document.head.append(script);
+	});
+}
+// --- The engine ---
+let warned = false;
+function engineMessage(...words) {
+	// The engine reports warnings as errors, each with a second line that says where.
+	const text = words.join(' ');
+	if (!/^\s+At:/.test(text)) warned = /WARNING/.test(text);
+	console[warned ? 'warn' : 'error'](text);
+}
+
+// The game draws one pixel for each of the screen's, up to 2560 in a row.
+const ratio = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+if (ratio && ratio.get && ratio.configurable) Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => {
+	const real = ratio.get.call(window);
+	return real <= 1 ? real : Math.max(1, Math.min(real, 2560 / Math.max(1, window.innerWidth)));
+} });
+
+async function prepare() {
+	const problem = missing();
+	if (problem) { console.warn(problem); say(problem); return; }
+	bar.hidden = status.hidden = false; notice.hidden = start.hidden = true;
+	progress();
+	const data = {};
+	await Promise.all(names.map(async name => { data[name] = await load(name); }));
+	const { 'index.pck': pack, 'index.js': script, ...modules } = data;
+	for (const name in modules) unpacked.set(name, modules[name]);
+	await runScript(script);
+	const engine = new Engine({
+		canvas, executable: base, mainPack: 'index.pck', args: ['--main-pack', 'index.pck'], gdnativeLibs: [CONFIG.plugin],
+		canvasResizePolicy: 2, onPrintError: engineMessage,
+	});
+	await engine.init(base);
+	await engine.preloadFile(pack, 'index.pck');
+	bar.hidden = status.hidden = true;
+	start.hidden = false; start.textContent = 'Start'; start.focus({ preventScroll: true });
+	// Starting with a click or a key lets the browser play the game's sound from its first frame.
+	start.onclick = () => {
+		start.hidden = true; status.hidden = false; status.textContent = 'Starting';
+		// Two frames, so that the word shows before the engine keeps the page busy.
+		requestAnimationFrame(() => requestAnimationFrame(() => engine.start().then(() => {
+			loader.hidden = true;
+			showFullscreenButton();
+			canvas.focus();
+		}, fail)));
+	};
+}
+
+// --- While playing ---
+// Keys the game uses don't scroll this page, or one that shows it in a frame.
+window.addEventListener('keydown', event => {
+	if (loader.hidden && [' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) event.preventDefault();
+});
+canvas.addEventListener('mousedown', () => canvas.focus());
+
+function showFullscreenButton() { fullscreen.hidden = !document.fullscreenEnabled || !!document.fullscreenElement || !loader.hidden; }
+fullscreen.addEventListener('click', async () => {
+	try {
+		await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+		// Where the browser allows it, Esc still pauses the game; holding Esc leaves full screen.
+		if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(['Escape']);
+	} catch (error) { console.warn('Full screen:', error.message); }
+	canvas.focus();
+});
+document.addEventListener('fullscreenchange', showFullscreenButton);
+
+// Phones and tablets: nothing is downloaded unless somebody has a keyboard connected and says so.
+if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) {
+	say('Sentience is played with a keyboard and a mouse, so it needs a computer.\nCome back on one!', 'I have a keyboard', () => prepare().catch(fail));
+} else prepare().catch(fail);
+}());
+</script>
+</body>
+</html>
