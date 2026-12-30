@@ -24,5 +24,6 @@ func _on_Next_pressed():
 	$Click.play()
 	if(GameState.level_num > GameState.max_level):
 		get_tree().change_scene("res://ui_scenes/title_screen.tscn")
-	get_tree().change_scene("res://gameplay_scenes/levels/level" + str(GameState.level_num) + ".tscn")
+	else:
+		get_tree().change_scene("res://gameplay_scenes/levels/level" + str(GameState.level_num) + ".tscn")
 	pass # Replace with function body.

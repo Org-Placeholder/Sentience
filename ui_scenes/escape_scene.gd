@@ -25,5 +25,10 @@ func _on_Resume_pressed():
 
 
 func _on_Exit_pressed():
-	get_tree().quit()
+	if OS.has_feature("HTML5"):
+		#a browser tab has nothing to quit to, so the game goes back to its title
+		GameState.game_playing = true
+		get_tree().change_scene("res://ui_scenes/title_screen.tscn")
+	else:
+		get_tree().quit()
 	pass # Replace with function body.
