@@ -47,6 +47,7 @@ config/icon="res://assets/images/icon.png"
 EffekseerSystem="*res://addons/effekseer/src/EffekseerSystem.gdns"
 GameState="*res://singletons/game_state.gd"
 DataManager="*res://singletons/data_manager.gd"
+EffectClock="*res://singletons/effect_clock.gd"
 
 [display]
 
