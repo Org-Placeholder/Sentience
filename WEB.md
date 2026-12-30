@@ -39,4 +39,4 @@ Three small changes apply to the desktop version too:
 - In windows wider than about 17:10 there are narrow black bars at the sides, as on desktop.
 - In full screen, Esc pauses the game only in browsers that let a page have that key (Chrome and Edge); elsewhere it leaves full screen first.
 - The console shows warnings about several environments in the laser levels, as the desktop version does, and one from the browser about the way Godot 3 plays sound.
-- After changing Godot's version, check `patchEngineScript` and the picture format in `web/build.mjs`. The plugin's WebAssembly build is too old for Godot 3.5 and later.
+- After changing Godot's version, check `patchEngineScript` and the picture format in `web/build.mjs`. The plugin's WebAssembly build has the older of Emscripten's two library formats, so Godot 3.5 and later, made with a newer Emscripten, will probably not load it.
