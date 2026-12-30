@@ -173,6 +173,7 @@ async function prepare() {
 	if (problem) { console.warn(problem); say(problem); return; }
 	bar.hidden = status.hidden = false; notice.hidden = start.hidden = true;
 	progress();
+	film.preload = 'auto'; film.src = `${CONFIG.folder}/film.webm`;
 	const data = {};
 	await Promise.all(names.map(async name => { data[name] = await load(name); }));
 	const { 'index.pck': pack, 'index.js': script, ...modules } = data;
@@ -197,6 +198,26 @@ async function prepare() {
 		}, fail)));
 	};
 }
+
+// The engine can leave a particle buffer bound for reading while it writes to it, when a level starts again. WebGL
+// then skips that step for the lasers' particles and complains.
+const begin = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype.beginTransformFeedback;
+if (begin) WebGL2RenderingContext.prototype.beginTransformFeedback = function (mode) { this.bindBuffer(this.ARRAY_BUFFER, null); begin.call(this, mode); };
+
+// The title's film: the browser decodes it, the engine only a small copy of 322 x 182 pixels (web/make-assets.py). Each
+// time the engine hands a picture of that size to the graphics chip, the film's current one goes there instead.
+const film = document.createElement('video');
+film.muted = film.loop = film.playsInline = true;
+let filmTimer = 0;
+const upload = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype.texSubImage2D;
+if (upload) WebGL2RenderingContext.prototype.texSubImage2D = function (...values) {
+	if (values[4] !== 322 || values[5] !== 182) return upload.apply(this, values);
+	if (film.paused) film.play().catch(() => {});
+	// No more pictures wanted: the title is gone.
+	clearTimeout(filmTimer); filmTimer = setTimeout(() => film.pause(), 500);
+	if (film.readyState < 2) return upload.apply(this, values);
+	this.texImage2D(values[0], 0, this.RGBA, this.RGBA, this.UNSIGNED_BYTE, film);
+};
 
 // --- While playing ---
 // Keys the game uses don't scroll this page, or one that shows it in a frame.

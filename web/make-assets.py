@@ -59,10 +59,15 @@ square = Image.new("RGBA", (side, side))
 square.paste(icon, ((side - icon.width) // 2, (side - icon.height) // 2))
 smaller(square, (128, 128)).save(os.path.join(OUT, "icon.png"), optimize=True)
 
-# The title's film: the engine decodes it itself on the web, which 4K is far too much for. Its sound is silence.
-subprocess.check_call([FFMPEG, "-v", "error", "-y", "-i", os.path.join(ROOT, "assets", "videos", "MainMenu.webm"),
-    "-an", "-vf", "scale=1280:720:flags=lanczos", "-c:v", "libvpx", "-b:v", "1100k", "-crf", "20", "-g", "240",
-    "-deadline", "best", "-auto-alt-ref", "1", "-lag-in-frames", "25", os.path.join(OUT, "MainMenu.webm")])
+# The title's film, 4K in the original, which an engine in a browser is far too slow for. So the page plays film.webm,
+# which the browser decodes, and gives its pictures to the engine (web/page/index.html). The engine itself decodes
+# only a small copy, which sets the pace and shows until the other one is there. The film's sound is silence.
+FILM = ["-i", os.path.join(ROOT, "assets", "videos", "MainMenu.webm"), "-an"]
+subprocess.check_call([FFMPEG, "-v", "error", "-y", *FILM, "-vf", "scale=1920:1080:flags=lanczos", "-c:v",
+    "libvpx-vp9", "-b:v", "0", "-crf", "46", "-g", "300", "-row-mt", "1", "-cpu-used", "1", "-pix_fmt", "yuv420p",
+    os.path.join(OUT, "film.webm")])
+subprocess.check_call([FFMPEG, "-v", "error", "-y", *FILM, "-vf", "scale=322:182:flags=area", "-c:v", "libvpx",
+    "-b:v", "120k", "-g", "300", "-deadline", "best", os.path.join(OUT, "MainMenu.webm")])
 # The levels' music: Vorbis instead of 11 MB of plain samples.
 subprocess.check_call([FFMPEG, "-v", "error", "-y", "-i", os.path.join(ROOT, "Music", "cyberpunk-street.wav"),
     "-c:a", "libvorbis", "-q:a", "6", "-map_metadata", "-1", os.path.join(OUT, "cyberpunk-street.ogg")])

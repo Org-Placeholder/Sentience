@@ -247,6 +247,7 @@ function writeSite(pack) {
     [plugin]: readFileSync(join(EXPORT, plugin)), 'index.pck': pack,
     'index.js': patchEngineScript(readFileSync(join(EXPORT, 'index.js'), 'utf8')),
     'index.audio.worklet.js': readFileSync(join(EXPORT, 'index.audio.worklet.js')),
+    'film.webm': readFileSync(join(WEB, 'assets/film.webm')),
   };
   // Every build gets a folder of its own, so browsers can keep the files for good.
   const hash = createHash('sha256'); for (const name in files) hash.update(name).update(files[name]);
@@ -254,7 +255,7 @@ function writeSite(pack) {
   mkdirSync(join(SITE, folder), { recursive: true });
   const listed = {};
   for (const name in files) {
-    if (name.endsWith('.worklet.js')) { writeFileSync(join(SITE, folder, name), files[name]); continue; }
+    if (/\.(worklet\.js|webm)$/.test(name)) { writeFileSync(join(SITE, folder, name), files[name]); continue; }
     // The page unpacks these itself: the size it has to load is then always known.
     const packed = gzipSync(files[name], { level: 9 });
     writeFileSync(join(SITE, folder, `${name}.gz`), packed);
