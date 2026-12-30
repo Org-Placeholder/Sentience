@@ -81,6 +81,10 @@ function fail(error) {
 	say(`Sentience could not start.\n${error && error.message || error}`, 'Try again', () => location.reload());
 }
 
+// The engine's own start has no answer to a failure, and a crash would leave a still picture.
+window.addEventListener('unhandledrejection', event => { if (!loader.hidden) fail(event.reason); });
+window.addEventListener('error', event => { if (event.error instanceof WebAssembly.RuntimeError) fail(new Error('The game has crashed. Your finished levels are saved.')); });
+
 // --- What the game needs ---
 function missing() {
 	if (typeof WebAssembly !== 'object' || typeof DecompressionStream !== 'function') return 'This browser is too old for the game. Please use a current version of Chrome, Edge, Firefox or Safari.';
